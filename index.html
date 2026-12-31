@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#080c18" />
+  <title>365 Days SYSTEM Monarch Tracker</title>
+  <style>
+    :root {
+      --bg-void: #040508;
+      --bg-card: rgba(10, 16, 30, 0.96);
+      --bg-inset: rgba(4, 7, 15, 0.9);
+      --cyan: #00d2ff;
+      --violet: #8b5cf6;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-hud: rgba(0, 210, 255, 0.35);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 15% 10%, rgba(0, 210, 255, 0.1), transparent 40%), var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      padding: 12px;
+    }
+    .shell { max-width: 920px; margin: 0 auto; }
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hud);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .inset {
+      background: var(--bg-inset);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px;
+      padding: 11px;
+      margin-bottom: 10px;
+    }
+    .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+    .tab {
+      padding: 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text-muted);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab.active { border-color: var(--cyan); color: #fff; background: rgba(0, 210, 255, 0.2); }
+    .btn {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-cyan { border-color: var(--cyan); background: rgba(0, 210, 255, 0.18); }
+    .btn-emerald { border-color: var(--emerald); background: rgba(16, 185, 129, 0.18); }
+    .btn-rose { border-color: var(--rose); background: rgba(244, 63, 94, 0.18); }
+    input[type="text"], input[type="number"], input[type="date"] {
+      background: #050811;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #fff;
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 13px;
+    }
+    .muted { color: var(--text-muted); font-size: 12px; }
+    .mono { font-family: var(--font-mono); font-size: 11px; color: var(--cyan); }
+    .hidden { display: none !important; }
+    .ex-card { background: #070c18; border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+    .set-row { display: grid; grid-template-columns: 1fr 90px auto; gap: 6px; margin-top: 6px; align-items: center; }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #081022; border: 1px solid var(--cyan); color: #fff;
+      padding: 8px 14px; border-radius: 999px; font-family: var(--font-mono); font-size: 12px;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="panel">
+      <div class="row">
+        <div>
+          <div class="mono">[OFFLINE / AUTO-SAVE READY]</div>
+          <h1 style="font-size:20px;font-weight:900;">365 DAYS MONARCH HUD</h1>
+        </div>
+        <div class="mono" id="saveStatus">Saved: localStorage</div>
+      </div>
+      <nav class="tabs">
+        <button type="button" class="tab active" data-tab="logger">Logger</button>
+        <button type="button" class="tab" data-tab="vault">Backup &amp; File</button>
+        <button type="button" class="tab" data-tab="install">Install Guide</button>
+      </nav>
+    </header>
+
+    <main id="tab-logger" class="panel">
+      <div class="row" style="margin-bottom:10px;">
+        <input type="date" id="dateInput" />
+        <button type="button" class="btn btn-cyan" id="addExBtn">+ Add Exercise</button>
+      </div>
+      <div id="exContainer"></div>
+    </main>
+
+    <main id="tab-vault" class="panel hidden">
+      <div class="inset">
+        <div style="font-weight:800;margin-bottom:4px;">Hunter Name</div>
+        <input type="text" id="hunterInput" style="width:100%;" />
+      </div>
+      <div class="inset">
+        <div class="row">
+          <div>
+            <div style="font-weight:800;">Auto-Save to Linked JSON File</div>
+            <div class="muted" id="fileLinkStatus">Not linked (desktop Chrome/Edge only)</div>
+          </div>
+          <button type="button" class="btn btn-emerald" id="linkFileBtn">Link JSON File</button>
+        </div>
+      </div>
+      <div class="inset">
+        <div class="row">
+          <button type="button" class="btn btn-cyan" id="exportBtn">Export JSON</button>
+          <label class="btn" style="cursor:pointer;">Import JSON <input type="file" id="importInput" accept="application/json" hidden /></label>
+          <button type="button" class="btn btn-rose" id="resetBtn">Reset</button>
+        </div>
+      </div>
+    </main>
+
+    <main id="tab-install" class="panel hidden">
+      <div class="inset">
+        <div style="font-weight:800;margin-bottom:6px;">Why "Free HTML to APK" gave parsing error</div>
+        <div class="muted">Single HTML files do not have an Android manifest, signing config, or HTTPS origin. Use a real host + PWA packager:</div>
+      </div>
+      <div class="inset">
+        <div class="mono">1. Host index.html on GitHub Pages (HTTPS)</div>
+        <div class="muted">Upload this file as <code>index.html</code>, enable Pages, copy your <code>.github.io</code> URL.</div>
+      </div>
+      <div class="inset">
+        <div class="mono">2. Paste URL into PWABuilder / PWA2APK</div>
+        <div class="muted">Generate the Android package there instead of uploading a raw HTML file.</div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      "use strict";
+      const KEY = "monarch_365_final_v1";
+      const today = new Date().toISOString().slice(0, 10);
+      let fileHandle = null;
+      let fileTimer = null;
+
+      let state = {
+        hunterName: "Shadow Hunter",
+        activeDate: today,
+        updatedAt: Date.now(),
+        logs: {}
+      };
+
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) state = Object.assign(state, JSON.parse(raw));
+      } catch (_) {}
+
+      function toast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove("show"), 2000);
+      }
+
+      function ensureDay(d) {
+        if (!state.logs[d]) state.logs[d] = { exercises: [] };
+        return state.logs[d];
+      }
+
+      async function flushFile() {
+        if (!fileHandle) return;
+        try {
+          const perm = await fileHandle.queryPermission({ mode: "readwrite" });
+          if (perm !== "granted") {
+            const req = await fileHandle.requestPermission({ mode: "readwrite" });
+            if (req !== "granted") return;
+          }
+          const w = await fileHandle.createWritable();
+          await w.write(JSON.stringify(state, null, 2));
+          await w.close();
+          document.getElementById("saveStatus").textContent = "Saved: local + file";
+        } catch (_) {
+          document.getElementById("saveStatus").textContent = "Saved: local only";
+        }
+      }
+
+      function autoSave() {
+        state.updatedAt = Date.now();
+        try {
+          localStorage.setItem(KEY, JSON.stringify(state));
+          document.getElementById("saveStatus").textContent = "Saved: " + new Date().toLocaleTimeString();
+        } catch (_) {}
+        if (fileHandle) {
+          clearTimeout(fileTimer);
+          fileTimer = setTimeout(flushFile, 900);
+        }
+      }
+
+      function render() {
+        document.getElementById("dateInput").value = state.activeDate;
+        document.getElementById("hunterInput").value = state.hunterName;
+        const day = ensureDay(state.activeDate);
+        const box = document.getElementById("exContainer");
+        box.innerHTML = "";
+        day.exercises.forEach((ex, ei) => {
+          const card = document.createElement("div");
+          card.className = "ex-card";
+          const top = document.createElement("div");
+          top.className = "row";
+          const nameInp = document.createElement("input");
+          nameInp.type = "text";
+          nameInp.value = ex.name || "";
+          nameInp.placeholder = "Exercise name";
+          nameInp.style.flex = "1";
+          nameInp.addEventListener("input", () => { ex.name = nameInp.value; autoSave(); });
+
+          const addSet = document.createElement("button");
+          addSet.type = "button";
+          addSet.className = "btn btn-cyan";
+          addSet.textContent = "+ Set";
+          addSet.addEventListener("click", () => { ex.sets.push({ weight: 0, reps: 10 }); autoSave(); render(); });
+
+          const delEx = document.createElement("button");
+          delEx.type = "button";
+          delEx.className = "btn btn-rose";
+          delEx.textContent = "Del";
+          delEx.addEventListener("click", () => { day.exercises.splice(ei, 1); autoSave(); render(); });
+
+          top.append(nameInp, addSet, delEx);
+          card.appendChild(top);
+
+          (ex.sets || []).forEach((s, si) => {
+            const r = document.createElement("div");
+            r.className = "set-row";
+            const wInp = document.createElement("input");
+            wInp.type = "number"; wInp.placeholder = "kg"; wInp.value = s.weight || "";
+            wInp.addEventListener("input", () => { s.weight = Number(wInp.value) || 0; autoSave(); });
+
+            const rInp = document.createElement("input");
+            rInp.type = "number"; rInp.placeholder = "reps"; rInp.value = s.reps || "";
+            rInp.addEventListener("input", () => { s.reps = Number(rInp.value) || 0; autoSave(); });
+
+            const delS = document.createElement("button");
+            delS.type = "button"; delS.className = "btn btn-rose"; delS.textContent = "x";
+            delS.addEventListener("click", () => { ex.sets.splice(si, 1); autoSave(); render(); });
+
+            r.append(wInp, rInp, delS);
+            card.appendChild(r);
+          });
+
+          box.appendChild(card);
+        });
+      }
+
+      document.querySelectorAll(".tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === btn));
+          const id = btn.dataset.tab;
+          ["logger", "vault", "install"].forEach(k => {
+            document.getElementById("tab-" + k).classList.toggle("hidden", k !== id);
+          });
+        });
+      });
+
+      document.getElementById("dateInput").addEventListener("change", e => {
+        if (e.target.value) { state.activeDate = e.target.value; autoSave(); render(); }
+      });
+      document.getElementById("addExBtn").addEventListener("click", () => {
+        ensureDay(state.activeDate).exercises.push({ name: "", sets: [{ weight: 0, reps: 10 }] });
+        autoSave(); render();
+      });
+      document.getElementById("hunterInput").addEventListener("input", e => {
+        state.hunterName = e.target.value; autoSave();
+      });
+
+      document.getElementById("linkFileBtn").addEventListener("click", async () => {
+        if (!("showSaveFilePicker" in window)) {
+          toast("File auto-link unsupported on this browser");
+          return;
+        }
+        try {
+          fileHandle = await window.showSaveFilePicker({
+            suggestedName: "monarch-365-data.json",
+            types: [{ description: "JSON", accept: { "application/json": [".json"] } }]
+          });
+          document.getElementById("fileLinkStatus").textContent = "Linked: " + fileHandle.name;
+          await flushFile();
+          toast("JSON file linked");
+        } catch (_) {}
+      });
+
+      document.getElementById("exportBtn").addEventListener("click", () => {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+        const a = document.createElement("a");
+        a.href = url; a.download = "monarch-365-" + state.activeDate + ".json"; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
+      document.getElementById("importInput").addEventListener("change", e => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          try {
+            const p = JSON.parse(String(rd.result));
+            if (p && p.logs) { state = Object.assign(state, p); autoSave(); render(); toast("Imported"); }
+          } catch (_) { toast("Invalid JSON"); }
+          e.target.value = "";
+        };
+        rd.readAsText(f);
+      });
+
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        state.logs = {}; autoSave(); render(); toast("Reset complete");
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
